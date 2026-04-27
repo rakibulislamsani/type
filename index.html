@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta charset="UTF-8">
+    
+    <title>প্রো টাইপিং মাস্টার - Windows App</title>
+
+    <HTA:APPLICATION 
+        ID="ProTypingMasterApp"
+        APPLICATIONNAME="Pro Typing Master"
+        BORDER="thick"
+        CAPTION="yes"
+        ICON=""
+        SHOWINTASKBAR="yes"
+        SINGLEINSTANCE="yes"
+        SYSMENU="yes"
+        WINDOWSTATE="maximize"
+        SCROLL="yes"
+        NAVIGABLE="yes"
+    >
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body { background-color: #1a1a2e; color: #e0e0e0; text-align: center; min-height: 100vh; padding: 20px; overflow-x: hidden; }
+
+        .header-container { width: 100%; max-width: 950px; margin: 0 auto 20px auto; position: relative; padding-top: 10px;}
+        h1 { color: #00d084; font-size: 34px; display: inline-block; margin: 0;}
+        .status-badge { background: #e94560; padding: 6px 14px; border-radius: 15px; font-size: 15px; margin-left: 15px; color: white; vertical-align: middle; display: inline-block; margin-top: -5px;}
+
+        .menu-btn { position: absolute; right: 0; top: 0; cursor: pointer; z-index: 100; padding: 12px; background: #16213e; border-radius: 8px; transition: 0.3s; }
+        .menu-btn:hover { background: #0f3460; }
+        .menu-btn div { width: 30px; height: 3px; background-color: #00d084; border-radius: 3px; margin-bottom: 6px; }
+        .menu-btn div:last-child { margin-bottom: 0; }
+
+        .side-menu { position: fixed; top: 0; right: -320px; width: 300px; height: 100vh; background-color: #1a264a; box-shadow: -5px 0 20px rgba(0,0,0,0.8); padding: 70px 25px 20px; transition: right 0.4s; z-index: 99; overflow-y: auto; text-align: left;}
+        .side-menu.open { right: 0; }
+        .close-btn { position: absolute; top: 15px; right: 25px; font-size: 40px; cursor: pointer; color: #ff4c4c; transition: 0.3s; }
+        .close-btn:hover { color: #ff8080; }
+        .side-menu h2 { color: #00d084; border-bottom: 2px solid #0f3460; padding-bottom: 5px; font-size: 22px; margin-bottom: 20px;}
+        .side-menu label { font-weight: bold; font-size: 15px; color: #ccc; margin-bottom: 8px; display: block; }
+
+        select, button { width: 100%; padding: 12px; border-radius: 6px; border: none; background: #0f3460; color: white; font-size: 16px; cursor: pointer; font-weight: bold; transition: 0.3s; margin-bottom: 15px; }
+        select:focus, button:hover { background: #1a4b8c; }
+        .btn-reset { background: #e94560; margin-top: 10px;} .btn-reset:hover { background: #ff5c77; }
+        .btn-history { background: #ff9800; color: #000; } .btn-history:hover { background: #ffb74d; }
+
+        .toggle-container { display: flex; justify-content: space-between; align-items: center; color: #ccc; font-weight: bold; padding: 10px 0; border-bottom: 1px solid #2a3b5c; font-size: 15px; margin-bottom: 15px;}
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ff4c4c; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #00d084; }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 98; opacity: 0; visibility: hidden; transition: 0.4s ease; }
+        .overlay.open { opacity: 1; visibility: visible; }
+
+        .stats { max-width: 950px; margin: 0 auto 20px auto; font-size: 20px; font-weight: bold; background: #16213e; padding: 15px 0; border-radius: 10px; box-shadow: 0 5px 12px rgba(0,0,0,0.5); text-align: center;}
+        .stats div { display: inline-block; margin: 0 25px; }
+        .stats span { color: #00d084; font-size: 26px; } 
+        .stats .mistake-text { color: #e94560; }
+
+        .progress-container { margin-bottom: 15px; height: 30px; }
+        .progress-text { font-size: 18px; font-weight: bold; color: #888; }
+        .penalty-msg { color: #ff4c4c; font-size: 15px; font-weight: bold; visibility: hidden; margin-top: 5px; }
+        .penalty-msg.show { visibility: visible; }
+
+        .display-box { width: 100%; max-width: 950px; margin: 0 auto 25px auto; background: #16213e; padding: 30px; border-radius: 10px; font-size: 45px; letter-spacing: 4px; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.4); white-space: pre-wrap; word-wrap: break-word; min-height: 120px; }
+        .typed-correct { color: #00d084; opacity: 0.6; } 
+        .typed-wrong { color: #ff4c4c; background: rgba(255, 76, 76, 0.2); border-radius: 5px; }
+        .current-char { color: #ffea00; border-bottom: 5px solid #ffea00; }
+
+        .btn-end-session { display: none; background: #ff9800; color: #000; font-weight: bold; padding: 10px 20px; font-size: 16px; border-radius: 8px; margin: 0 auto 20px auto; cursor: pointer; border: none; width: auto; }
+        .btn-end-session:hover { background: #ffb74d; }
+
+        .visuals-section { width: 100%; max-width: 950px; margin: 0 auto; transition: 0.4s; }
+        .visuals-section.hidden { display: none; }
+        
+        /* Fixed Keyboard Styling */
+        .keyboard { background: #16213e; padding: 25px 15px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); text-align: center; }
+        .row { margin-bottom: 10px; }
+        .row:last-child { margin-bottom: 0; }
+        .key { display: inline-block; background: #0f3460; padding: 15px 0; border-radius: 8px; font-size: 18px; font-weight: bold; text-align: center; width: 55px; margin: 0 4px; color: #ccc; box-shadow: 0 5px 0 #0a2240; vertical-align: top;}
+        .key.space { width: 380px; } 
+        .key.active { background: #00d084; color: #000; transform: translateY(5px); box-shadow: 0 0 0 transparent; }
+        
+        /* Fixed & Scaled Hands Layout */
+        .hands-container { text-align: center; margin-top: 20px; }
+        .hand { display: inline-block; position: relative; width: 170px; height: 160px; margin: 0 50px; text-align: left;} 
+        
+        .palm { position: absolute; bottom: 0; left: 0; width: 160px; height: 75px; background: #e2b08a; border-radius: 20px; }
+        .finger { position: absolute; background: #e2b08a; width: 26px; border-radius: 15px 15px 0 0; bottom: 65px; transition: 0.2s; }
+        
+        /* Left Hand Fingers */
+        #l-pinky  { left: 10px; height: 75px; } 
+        #l-ring   { left: 45px; height: 95px; } 
+        #l-middle { left: 80px; height: 105px; } 
+        #l-index  { left: 115px; height: 95px; } 
+        #l-thumb  { left: 140px; bottom: 15px; height: 60px; transform: rotate(50deg); border-radius: 15px; }
+        
+        /* Right Hand Fingers */
+        #r-thumb  { right: 150px; bottom: 15px; height: 60px; transform: rotate(-50deg); border-radius: 15px; } 
+        #r-index  { right: 115px; height: 95px; } 
+        #r-middle { right: 80px; height: 105px; } 
+        #r-ring   { right: 45px; height: 95px; } 
+        #r-pinky  { right: 10px; height: 75px; }
+        
+        /* Active Animation Fixed */
+        .finger.active { background: #e94560; box-shadow: 0 0 15px #e94560; transform: translateY(-15px); }
+        #l-thumb.active { transform: rotate(50deg) translate(5px, -5px); }
+        #r-thumb.active { transform: rotate(-50deg) translate(-5px, -5px); }
+
+        /* Modal Styles */
+        .result-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 200; display: none; }
+        .result-modal.show { display: block; }
+        
+        .modal-content { background: #16213e; padding: 40px; border-radius: 15px; text-align: center; width: 90%; max-width: 550px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        
+        .result-grid { text-align: center; margin: 30px 0; }
+        .result-card { display: inline-block; width: 45%; background: #1a1a2e; padding: 20px 10px; border-radius: 10px; border: 1px solid #2a3b5c; margin: 5px; vertical-align: top;}
+        .result-card p { font-size: 28px; font-weight: bold; color: #e0e0e0; margin-top: 8px;}
+        .result-card h3 { font-size: 16px; color: #888;}
+        
+        .btn-next { background: #00d084; color: #000; font-size: 20px; padding: 15px; width: 100%; border-radius: 8px;}
+        
+        /* History Table */
+        .history-table-wrapper { max-height: 350px; overflow-y: auto; margin-bottom: 25px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 16px;}
+        th, td { padding: 12px; border-bottom: 1px solid #2a3b5c; }
+        th { color: #00d084; background: #16213e; }
+        .empty-history { color: #888; padding: 20px; font-style: italic; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <h1>প্রো টাইপিং মাস্টার</h1>
+        <div class="status-badge" id="current-stage-badge">Auto: Home Row</div>
+        <div class="menu-btn" onclick="toggleMenu()"><div></div><div></div><div></div></div>
+    </div>
+    <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+
+    <!-- Settings Menu -->
+    <div class="side-menu" id="side-menu">
+        <div class="close-btn" onclick="toggleMenu()">&times;</div>
+        <h2>সেটিংস</h2>
+
+        <label>লেভেল নির্বাচন করুন:</label>
+        <select id="level-select" onchange="changeLevel()">
+            <option value="auto">🤖 অটো সিস্টেম (Row by Row)</option>
+            <option value="home">হোম রো (Home Row)</option>
+            <option value="top">টপ রো (Top Row)</option>
+            <option value="bottom">বটম রো (Bottom Row)</option>
+            <option value="intermediate">ইন্টারমিডিয়েট (সহজ শব্দ)</option>
+            <option value="advanced">অ্যাডভান্সড (কঠিন বাক্য)</option>
+        </select>
+        
+        <label id="target-label">রাউন্ড টার্গেট (লাইন):</label>
+        <select id="target-select" onchange="changeTarget()">
+            <option value="5">৫টি লাইন</option>
+            <option value="10" selected>১০টি লাইন (ডিফল্ট)</option>
+            <option value="15">১৫টি লাইন</option>
+            <option value="20">২০টি লাইন</option>
+        </select>
+        
+        <div class="toggle-container">
+            <span>রাউন্ড সিস্টেম</span>
+            <label class="switch"><input type="checkbox" id="toggle-round" checked onchange="toggleRoundSystem()"><span class="slider"></span></label>
+        </div>
+
+        <div class="toggle-container">
+            <span>কীবোর্ড ও হাত দেখান</span>
+            <label class="switch"><input type="checkbox" id="toggle-visuals" checked onchange="toggleVisuals()"><span class="slider"></span></label>
+        </div>
+
+        <button class="btn-history" onclick="showHistoryModal()">📜 হিস্ট্রি দেখুন</button>
+        <button class="btn-reset" onclick="resetGame(true)">গেম সম্পূর্ণ রিসেট করুন</button>
+    </div>
+
+    <!-- Stats & Progress -->
+    <div class="stats">
+        <div>স্পিড: <span id="wpm">0</span> WPM</div>
+        <div>সঠিকতা: <span id="accuracy">100</span>%</div>
+        <div>ভুল: <span id="mistakes" class="mistake-text">0</span></div>
+    </div>
+
+    <div class="progress-container" id="progress-container">
+        <div class="progress-text">রাউন্ড প্রোগ্রেস: <span id="round-progress">0/10</span> লাইন</div>
+        <div class="penalty-msg" id="penalty-msg">⚠️ ভুল হয়েছে! +১ লাইন বৃদ্ধি করা হলো।</div>
+    </div>
+    
+    <button class="btn-end-session" id="btn-end-session" onclick="endUnlimitedSession()">🛑 প্র্যাকটিস সেশন শেষ করুন</button>
+
+    <div class="display-box" id="text-display"></div>
+
+    <!-- Keyboard & Hands -->
+    <div class="visuals-section" id="visuals-section">
+        <div class="keyboard">
+            <div class="row">
+                <div class="key" data-key="q">Q</div><div class="key" data-key="w">W</div><div class="key" data-key="e">E</div><div class="key" data-key="r">R</div><div class="key" data-key="t">T</div><div class="key" data-key="y">Y</div><div class="key" data-key="u">U</div><div class="key" data-key="i">I</div><div class="key" data-key="o">O</div><div class="key" data-key="p">P</div>
+            </div>
+            <div class="row">
+                <div class="key" data-key="a">A</div><div class="key" data-key="s">S</div><div class="key" data-key="d">D</div><div class="key" data-key="f">F</div><div class="key" data-key="g">G</div><div class="key" data-key="h">H</div><div class="key" data-key="j">J</div><div class="key" data-key="k">K</div><div class="key" data-key="l">L</div><div class="key" data-key=";">;</div>
+            </div>
+            <div class="row">
+                <div class="key" data-key="z">Z</div><div class="key" data-key="x">X</div><div class="key" data-key="c">C</div><div class="key" data-key="v">V</div><div class="key" data-key="b">B</div><div class="key" data-key="n">N</div><div class="key" data-key="m">M</div><div class="key" data-key=",">,</div><div class="key" data-key=".">.</div><div class="key" data-key="/">/</div>
+            </div>
+            <div class="row">
+                <div class="key space" data-key=" ">Space</div>
+            </div>
+        </div>
+        
+        <div class="hands-container">
+            <div class="hand left-hand">
+                <div class="finger" id="l-pinky"></div><div class="finger" id="l-ring"></div><div class="finger" id="l-middle"></div><div class="finger" id="l-index"></div><div class="finger" id="l-thumb"></div>
+                <div class="palm"></div>
+            </div>
+            <div class="hand right-hand">
+                <div class="finger" id="r-thumb"></div><div class="finger" id="r-index"></div><div class="finger" id="r-middle"></div><div class="finger" id="r-ring"></div><div class="finger" id="r-pinky"></div>
+                <div class="palm"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div class="result-modal" id="result-modal">
+        <div class="modal-content">
+            <h2 id="modal-title">অসাধারণ!</h2>
+            <div class="result-grid">
+                <div class="result-card"><h3>⏱️ সময়</h3><p id="modal-time">0 মি 0 সে</p></div>
+                <div class="result-card"><h3>🚀 স্পিড (WPM)</h3><p id="modal-wpm">0</p></div>
+                <div class="result-card"><h3>🎯 সঠিকতা</h3><p><span id="modal-accuracy">100</span>%</p></div>
+                <div class="result-card"><h3>❌ ভুল</h3><p id="modal-mistakes">0</p></div>
+            </div>
+            <button class="btn-next" id="next-round-btn" onclick="startNextRound()">পরবর্তী ধাপে যান</button>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div class="result-modal" id="history-modal">
+        <div class="modal-content" style="max-width: 650px;">
+            <div class="close-btn" onclick="closeHistoryModal()">&times;</div>
+            <h2 style="color:#00d084; margin-bottom: 20px;">আপনার প্র্যাকটিস হিস্ট্রি</h2>
+            <div class="history-table-wrapper">
+                <table>
+                    <thead><tr><th>তারিখ</th><th>মোড</th><th>WPM</th><th>সঠিকতা</th></tr></thead>
+                    <tbody id="history-table-body"></tbody>
+                </table>
+            </div>
+            <button class="btn-reset" onclick="clearHistory()" style="width: auto; padding: 10px 20px; margin: 0 auto; display: block;">হিস্ট্রি মুছুন</button>
+        </div>
+    </div>
+
+    <script>
+        var rowData = {
+            home:["asdf jkl;", "fdsa ;lkj", "g h j k", "a s d f", "l k j h", "dash flask"],
+            top:["qwer tyui", "poiu ytre", "r t y u", "pot tip top", "require quiet"],
+            bottom:["zxcv bnm,", "c v b n", "z x c v", "zoom cab mac", "box van zip"],
+            intermediate:["the quick brown", "apple banana", "coding is fun", "practice makes perfect"],
+            advanced:["Hello world!", "How are you?", "JavaScript is awesome.", "Typing fast requires focus!"]
+        };
+
+        var stageNames = { home: "হোম রো", top: "টপ রো", bottom: "বটম রো", intermediate: "ইন্টারমিডিয়েট", advanced: "অ্যাডভান্সড" };
+        var autoProgression =["home", "top", "bottom", "intermediate", "advanced"];
+        var keyMap = { 'q':'l-pinky','a':'l-pinky','z':'l-pinky', 'w':'l-ring','s':'l-ring','x':'l-ring', 'e':'l-middle','d':'l-middle','c':'l-middle', 'r':'l-index','f':'l-index','v':'l-index','t':'l-index','g':'l-index','b':'l-index', 'y':'r-index','h':'r-index','n':'r-index','u':'r-index','j':'r-index','m':'r-index', 'i':'r-middle','k':'r-middle',',':'r-middle', 'o':'r-ring','l':'r-ring','.':'r-ring', 'p':'r-pinky',';':'r-pinky','/':'r-pinky','!':'r-pinky','?':'r-pinky', ' ':'r-thumb' };
+
+        var isRoundOn = true;
+        var BASE_TARGET = 10; 
+        var penaltyCount = 0;
+        var isAutoMode = true;
+        var autoStageIndex = 0;
+        var currentLevelArr =[];
+        var currentText = "";
+        var currentIndex = 0;
+        var sentencesCompleted = 0;
+        var roundCharsTyped = 0;
+        var roundMistakes = 0;
+        var hasMistakeInCurrentLine = false;
+        var accumulatedTimeMs = 0;
+        var lastKeyTime = null;
+        var isModalOpen = false;
+
+        function saveState() {
+            var state = {
+                levelSelect: document.getElementById("level-select").value,
+                targetSelect: document.getElementById("target-select").value,
+                toggleVisuals: document.getElementById('toggle-visuals').checked,
+                toggleRound: document.getElementById('toggle-round').checked,
+                isRoundOn: isRoundOn, isAutoMode: isAutoMode, autoStageIndex: autoStageIndex, 
+                BASE_TARGET: BASE_TARGET, penaltyCount: penaltyCount,
+                sentencesCompleted: sentencesCompleted, roundCharsTyped: roundCharsTyped, roundMistakes: roundMistakes,
+                accumulatedTimeMs: accumulatedTimeMs, hasMistakeInCurrentLine: hasMistakeInCurrentLine, 
+                currentText: currentText, currentIndex: currentIndex, isModalOpen: isModalOpen
+            };
+            try { localStorage.setItem("proTypingMasterData", JSON.stringify(state)); } catch(e){}
+        }
+
+        function restoreState() {
+            var saved = null;
+            try { saved = localStorage.getItem("proTypingMasterData"); } catch(e){}
+            
+            if (saved) {
+                try {
+                    var state = JSON.parse(saved);
+                    document.getElementById("level-select").value = state.levelSelect;
+                    document.getElementById("target-select").value = state.targetSelect || "10";
+                    document.getElementById('toggle-visuals').checked = state.toggleVisuals;
+                    document.getElementById('toggle-round').checked = state.toggleRound !== false;
+                    
+                    isRoundOn = state.isRoundOn !== false;
+                    isAutoMode = state.isAutoMode;
+                    autoStageIndex = state.autoStageIndex;
+                    BASE_TARGET = state.BASE_TARGET || 10;
+                    penaltyCount = state.penaltyCount || 0;
+                    sentencesCompleted = state.sentencesCompleted;
+                    roundCharsTyped = state.roundCharsTyped;
+                    roundMistakes = state.roundMistakes;
+                    accumulatedTimeMs = state.accumulatedTimeMs || 0;
+                    hasMistakeInCurrentLine = state.hasMistakeInCurrentLine;
+                    currentText = state.currentText;
+                    currentIndex = state.currentIndex;
+                    isModalOpen = state.isModalOpen || false;
+
+                    currentLevelArr = isAutoMode ? rowData[autoProgression[autoStageIndex]] : rowData[state.levelSelect];
+                    
+                    toggleVisuals(); 
+                    toggleRoundSystem(false);
+                    updateBadgeText(state.levelSelect);
+                    if(isRoundOn) updateProgressText();
+                    calculateLiveStats();
+                    updateDisplay();
+                    highlightCurrentKeyAndFinger();
+                    
+                    if (isModalOpen) showResultModal(true);
+                    return true;
+                } catch(e) {}
+            }
+            return false;
+        }
+
+        function saveHistory(wpm, acc) {
+            var history =[];
+            try { history = JSON.parse(localStorage.getItem('typingHistory')) ||[]; } catch(e){}
+            
+            var modeName = isAutoMode ? "Auto ("+stageNames[autoProgression[autoStageIndex]]+")" : "Custom ("+stageNames[document.getElementById("level-select").value]+")";
+            var d = new Date();
+            var dateStr = d.toLocaleDateString() + " " + d.toLocaleTimeString();
+            
+            history.unshift({
+                date: dateStr,
+                mode: modeName, wpm: wpm, acc: acc
+            });
+            if(history.length > 50) history.pop();
+            try { localStorage.setItem('typingHistory', JSON.stringify(history)); } catch(e){}
+        }
+
+        function showHistoryModal() {
+            if (document.getElementById('side-menu').className.indexOf('open') > -1) toggleMenu();
+            var history =[];
+            try { history = JSON.parse(localStorage.getItem('typingHistory')) ||[]; } catch(e){}
+            
+            var tbody = document.getElementById('history-table-body');
+            tbody.innerHTML = '';
+            
+            if(history.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-history">কোনো হিস্ট্রি পাওয়া যায়নি! প্র্যাকটিস শুরু করুন।</td></tr>';
+            } else {
+                for(var i=0; i<history.length; i++) {
+                    var h = history[i];
+                    var tr = document.createElement('tr');
+                    tr.innerHTML = '<td>'+h.date+'</td><td>'+h.mode+'</td><td>'+h.wpm+'</td><td>'+h.acc+'%</td>';
+                    tbody.appendChild(tr);
+                }
+            }
+            document.getElementById('history-modal').className = "result-modal show";
+            document.activeElement.blur();
+        }
+
+        function closeHistoryModal() {
+            document.getElementById('history-modal').className = "result-modal";
+            document.activeElement.blur();
+        }
+
+        function clearHistory() {
+            if(confirm("আপনি কি নিশ্চিত যে সমস্ত হিস্ট্রি মুছে ফেলতে চান?")) {
+                try { localStorage.removeItem('typingHistory'); } catch(e){}
+                showHistoryModal();
+            }
+        }
+
+        function toggleMenu() { 
+            var menu = document.getElementById('side-menu');
+            var overlay = document.getElementById('overlay');
+            if(menu.className.indexOf('open') > -1) {
+                menu.className = "side-menu";
+                overlay.className = "overlay";
+            } else {
+                menu.className = "side-menu open";
+                overlay.className = "overlay open";
+            }
+        }
+
+        function toggleVisuals() { 
+            var isChecked = document.getElementById('toggle-visuals').checked;
+            if(!isChecked) {
+                document.getElementById('visuals-section').className = "visuals-section hidden";
+            } else {
+                document.getElementById('visuals-section').className = "visuals-section";
+            }
+            document.activeElement.blur(); 
+            saveState(); 
+        }
+
+        function toggleRoundSystem(doSave) {
+            if(typeof doSave === 'undefined') doSave = true;
+            isRoundOn = document.getElementById('toggle-round').checked;
+            document.getElementById('target-select').disabled = !isRoundOn;
+            document.getElementById('target-label').style.opacity = isRoundOn ? 1 : 0.5;
+            
+            if(isRoundOn) {
+                document.getElementById('progress-container').style.display = 'block';
+                document.getElementById('btn-end-session').style.display = 'none';
+            } else {
+                document.getElementById('progress-container').style.display = 'none';
+                document.getElementById('btn-end-session').style.display = 'block';
+            }
+            if(doSave) { resetRoundStats(); loadNewText(); saveState(); }
+            document.activeElement.blur();
+        }
+
+        function updateBadgeText(levelSelectValue) {
+            var stageName = isAutoMode ? stageNames[autoProgression[autoStageIndex]] : stageNames[levelSelectValue];
+            document.getElementById("current-stage-badge").innerText = (isAutoMode ? "Auto: " : "Custom: ") + stageName;
+        }
+
+        function updateProgressText() { 
+            if(isRoundOn) {
+                document.getElementById("round-progress").innerText = sentencesCompleted + "/" + (BASE_TARGET + penaltyCount);
+            }
+        }
+
+        function initLevel() {
+            var levelSelect = document.getElementById("level-select").value;
+            if (levelSelect === "auto") { isAutoMode = true; autoStageIndex = 0; } 
+            else { isAutoMode = false; }
+            
+            currentLevelArr = isAutoMode ? rowData[autoProgression[autoStageIndex]] : rowData[levelSelect];
+            
+            updateBadgeText(levelSelect);
+            resetRoundStats();
+            loadNewText();
+        }
+
+        function changeTarget() { BASE_TARGET = parseInt(document.getElementById("target-select").value); updateProgressText(); saveState(); document.activeElement.blur(); }
+        function changeLevel() { toggleMenu(); initLevel(); document.activeElement.blur(); }
+
+        function resetRoundStats() {
+            penaltyCount = 0; sentencesCompleted = 0; roundCharsTyped = 0; roundMistakes = 0;
+            accumulatedTimeMs = 0; lastKeyTime = null; hasMistakeInCurrentLine = false; isModalOpen = false;
+            document.getElementById("wpm").innerText = "0"; document.getElementById("mistakes").innerText = "0"; document.getElementById("accuracy").innerText = "100";
+            updateProgressText(); 
+            document.getElementById("penalty-msg").className = "penalty-msg";
+        }
+
+        function loadNewText() {
+            hasMistakeInCurrentLine = false; 
+            currentText = currentLevelArr[Math.floor(Math.random() * currentLevelArr.length)];
+            currentIndex = 0;
+            updateDisplay(); highlightCurrentKeyAndFinger(); saveState();
+        }
+
+        function triggerPenalty() {
+            if (!hasMistakeInCurrentLine && isRoundOn) {
+                hasMistakeInCurrentLine = true; penaltyCount++; updateProgressText();
+                var penaltyMsg = document.getElementById("penalty-msg");
+                penaltyMsg.className = "penalty-msg show"; 
+                setTimeout(function() { penaltyMsg.className = "penalty-msg"; }, 2000);
+            }
+        }
+
+        // --- OPTIMIZATION 1: Fast DOM Update ---
+        function updateDisplay() {
+            var displayBox = document.getElementById("text-display"); 
+            
+            // যদি নতুন লাইন শুরু হয়, তবেই শুধু পুরো টেক্সট নতুন করে তৈরি হবে
+            if (currentIndex === 0 || displayBox.childNodes.length !== currentText.length) {
+                displayBox.innerHTML = "";
+                for (var i = 0; i < currentText.length; i++) {
+                    var span = document.createElement("span"); 
+                    span.innerText = currentText[i];
+                    if (i === currentIndex) span.className = "current-char";
+                    else if (i < currentIndex) span.className = "typed-correct";
+                    displayBox.appendChild(span);
+                }
+            } else {
+                // টাইপ করার সময় পুরো লাইন ডিলিট না করে শুধু কালার (ক্লাস) চেঞ্জ হবে, তাই স্পিড অনেক ফাস্ট হবে
+                if (currentIndex > 0 && displayBox.childNodes[currentIndex - 1]) {
+                    displayBox.childNodes[currentIndex - 1].className = "typed-correct";
+                }
+                if (currentIndex < currentText.length && displayBox.childNodes[currentIndex]) {
+                    displayBox.childNodes[currentIndex].className = "current-char";
+                }
+            }
+        }
+
+        // --- OPTIMIZATION 2: Fast Keyboard Highlight ---
+        var lastActiveKey = null;
+        var lastActiveFinger = null;
+        function highlightCurrentKeyAndFinger() {
+            if (lastActiveKey) { lastActiveKey.className = lastActiveKey.className.replace(" active", ""); lastActiveKey = null; }
+            if (lastActiveFinger) { lastActiveFinger.className = lastActiveFinger.className.replace(" active", ""); lastActiveFinger = null; }
+            
+            if (currentIndex >= currentText.length) {
+                var activeKeys = document.querySelectorAll('.key.active');
+                for(var i=0; i<activeKeys.length; i++) activeKeys[i].className = activeKeys[i].className.replace(" active", "");
+                var activeFingers = document.querySelectorAll('.finger.active');
+                for(var j=0; j<activeFingers.length; j++) activeFingers[j].className = activeFingers[j].className.replace(" active", "");
+                return;
+            }
+            
+            var char = currentText[currentIndex].toLowerCase();
+            var keyDiv = document.querySelector('.key[data-key="'+char+'"]');
+            if (keyDiv) { keyDiv.className += " active"; lastActiveKey = keyDiv; }
+            
+            var fingerId = keyMap[char];
+            if (fingerId) {
+                var f = document.getElementById(fingerId);
+                if(f) { f.className += " active"; lastActiveFinger = f; }
+            }
+        }
+
+        function calculateLiveStats() {
+            var timeMins = accumulatedTimeMs / 60000; var words = roundCharsTyped / 5;
+            var wpm = timeMins > 0 ? Math.round(words / timeMins) : 0;
+            var accuracy = roundCharsTyped === 0 ? 100 : Math.round(((roundCharsTyped - roundMistakes) / roundCharsTyped) * 100);
+            document.getElementById("wpm").innerText = wpm > 0 ? wpm : 0;
+            document.getElementById("accuracy").innerText = accuracy > 0 ? accuracy : 0;
+            document.getElementById("mistakes").innerText = roundMistakes;
+        }
+
+        function showResultModal(isRestored) {
+            if(typeof isRestored === 'undefined') isRestored = false;
+            
+            isModalOpen = true; lastKeyTime = null; 
+            var totalSecs = Math.floor(accumulatedTimeMs / 1000);
+            var wpm = Math.round((roundCharsTyped / 5) / Math.max((accumulatedTimeMs / 60000), 0.01));
+            var accuracy = roundCharsTyped === 0 ? 0 : Math.round(((roundCharsTyped - roundMistakes) / roundCharsTyped) * 100);
+
+            document.getElementById('modal-title').innerText = accuracy < 90 ? "আরও প্র্যাকটিস প্রয়োজন!" : "অসাধারণ পারফরম্যান্স!";
+            document.getElementById('modal-title').style.color = accuracy < 90 ? "#ff4c4c" : "#00d084";
+            
+            var timeStr = totalSecs > 60 ? Math.floor(totalSecs/60) + " মি " + (totalSecs%60) + " সে" : totalSecs + " সেকেন্ড";
+            document.getElementById('modal-time').innerText = timeStr;
+            document.getElementById('modal-wpm').innerText = wpm;
+            document.getElementById('modal-accuracy').innerText = accuracy;
+            document.getElementById('modal-mistakes').innerText = roundMistakes;
+
+            var btn = document.getElementById('next-round-btn');
+            if (isRoundOn && isAutoMode && autoStageIndex < autoProgression.length - 1) {
+                btn.innerText = "পরবর্তী ধাপে যান";
+            } else {
+                btn.innerText = "আবার প্র্যাকটিস করুন";
+            }
+
+            document.getElementById('result-modal').className = "result-modal show";
+            if(!isRestored && roundCharsTyped > 10) saveHistory(wpm, accuracy);
+            if(!isRestored) saveState();
+            document.activeElement.blur(); 
+        }
+
+        function endUnlimitedSession() {
+            if(roundCharsTyped < 5) { alert("পর্যাপ্ত টাইপ করা হয়নি!"); return; }
+            showResultModal();
+        }
+
+        function startNextRound() {
+            document.getElementById('result-modal').className = "result-modal"; isModalOpen = false;
+            if (isRoundOn && isAutoMode) {
+                if (autoStageIndex < autoProgression.length - 1) autoStageIndex++; else autoStageIndex = 0; 
+                currentLevelArr = rowData[autoProgression[autoStageIndex]];
+                updateBadgeText("auto");
+            }
+            resetRoundStats(); loadNewText();
+        }
+
+        // --- OPTIMIZATION 3: Lag-Free Background Saving & Fast Delay ---
+        var asyncSaveTimeout;
+
+        document.addEventListener("keydown", function(e) {
+            if (document.getElementById('side-menu').className.indexOf('open') > -1 || isModalOpen || document.getElementById('history-modal').className.indexOf('show') > -1) return;
+            
+            // স্পেসবারের বাগ ফিক্সড করা হলো
+            var keyVal = e.key;
+            if (keyVal === "Spacebar") keyVal = " "; 
+            if (!keyVal) {
+                if (e.keyCode === 32) keyVal = " ";
+                else keyVal = String.fromCharCode(e.keyCode).toLowerCase();
+            }
+
+            if (keyVal === " " || keyVal.length === 1) {
+                if (keyVal === " " || e.keyCode === 32) {
+                    if (e.preventDefault) e.preventDefault(); 
+                    else e.returnValue = false; 
+                }
+                
+                var now = new Date().getTime();
+                if (!lastKeyTime) lastKeyTime = now;
+                var diff = now - lastKeyTime; 
+                if (diff > 5000) diff = 0; 
+                accumulatedTimeMs += diff; 
+                lastKeyTime = now;
+
+                if (keyVal === currentText[currentIndex]) {
+                    currentIndex++; roundCharsTyped++;
+                    if (currentIndex >= currentText.length) {
+                        calculateLiveStats(); sentencesCompleted++; updateProgressText();
+                        if (isRoundOn && sentencesCompleted >= (BASE_TARGET + penaltyCount)) {
+                            showResultModal(); 
+                        } else {
+                            // Delay 300 থেকে কমিয়ে 50 করা হয়েছে যাতে দ্রুত পরের লাইন চলে আসে
+                            setTimeout(loadNewText, 50);
+                        }
+                    } else { 
+                        updateDisplay(); highlightCurrentKeyAndFinger(); calculateLiveStats(); 
+                    }
+                } else {
+                    if (keyVal !== "Shift" && keyVal !== "CapsLock") {
+                        roundMistakes++;
+                        var displayBox = document.getElementById("text-display");
+                        if(displayBox.childNodes[currentIndex]) {
+                            // ডাবল ক্লাস অ্যাড হওয়া রোধ করা হলো
+                            if (displayBox.childNodes[currentIndex].className.indexOf("typed-wrong") === -1) {
+                                displayBox.childNodes[currentIndex].className += " typed-wrong";
+                            }
+                        }
+                        calculateLiveStats(); triggerPenalty();
+                    }
+                }
+                
+                // ব্যাকগ্রাউন্ডে ডাটা সেভ হবে যাতে টাইপ করার সময় ল্যাগ না করে (Debounce)
+                clearTimeout(asyncSaveTimeout);
+                asyncSaveTimeout = setTimeout(saveState, 400); 
+            }
+        });
+
+        function resetGame(fullReset) { 
+            if (document.getElementById('side-menu').className.indexOf('open') > -1) toggleMenu();
+            if(fullReset) { 
+                try { localStorage.removeItem("proTypingMasterData"); } catch(e){}
+                document.getElementById("target-select").value = "10"; 
+                document.getElementById('toggle-round').checked = true; 
+            }
+            initLevel(); document.activeElement.blur(); 
+        }
+
+        window.onload = function() {
+            if (!restoreState()) {
+                document.getElementById("target-select").value = "10";
+                document.getElementById('toggle-round').checked = true;
+                initLevel();
+            }
+        };
+
+    </script>
+</body>
+</html>
